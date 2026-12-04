@@ -1,0 +1,27 @@
+# Rust build outputs
+core/target/
+core/Cargo.lock
+
+# Visual Studio / MSBuild outputs
+plugin/x64/
+plugin/Debug/
+plugin/Release/
+plugin/.vs/
+*.pdb
+*.obj
+*.lib.tmp
+*.exp
+*.ilk
+*.ipdb
+*.iobj
+*.tlog
+*.log
+*.user
+*.suo
+
+# Packaged release artifacts & local offline map data (never commit game/ProMods map data or built DLLs!)
+dist/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
