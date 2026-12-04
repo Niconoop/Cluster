@@ -13,7 +13,7 @@
 - **Spurgenaue Navigation** aus lokal generierten Kartendaten ([Anleitung: MAPS_GUIDE.md](MAPS_GUIDE.md)).
 - **Lokales Musik-Widget** über Windows SMTC (Spotify, Browser, VLC, YouTube Music usw. — ohne Internet/API).
 - **Lenkrad- & Tastatursteuerung** anhand deiner Spiel-Belegung (`controls.sii`: `mix display` & `mix dashmapzoom`) — **ausschließlich über DirectInput 8**, komplett ohne `winmm.lib` / `joyGetPosEx` (vermeidet `DINPUT.DLL`/`fmod.dll`-Heap-Crashes).
-- **In-Game-Einstellungsmenü** im „Graphit“-Stil via **`Strg+F9`** (ImGui über DX11 — kollidiert nicht mit `OPCImmersion` auf `Strg+F8`).
+- **In-Game-Einstellungsmenü** via **`Strg+F9`** (ImGui über DX11).
 - **Automatischer Dashboard-Mod**: Erzeugt beim ersten Spielstart automatisch `Dokumente\<Spiel>\Cluster\cluster.scs` aus deinen lokalen Spielarchiven (patcht nur die digitalen Kombiinstrumente; das normale Spiel-GPS bleibt unberührt).
 - **RAM-Wächter**: Gibt 3D-/Karten-Ressourcen nach 90 s Nichtnutzung oder bei < 900 MB freiem RAM automatisch frei.
 
