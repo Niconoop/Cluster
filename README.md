@@ -96,7 +96,7 @@ Das Skript führt alle Rust-Unit-Tests aus, baut `core\target\release\cluster_co
 
 Dieses Projekt steht unter der **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** — siehe [LICENSE](LICENSE).
 
-**Cluster** (von **Niconoop**) nutzt und portiert Open-Source-Komponenten bzw. Konzepte u. a. aus:
+**Cluster** (von **Niconoop**, entwickelt mit KI-Unterstützung durch **Claude**) nutzt und portiert Open-Source-Komponenten bzw. Konzepte u. a. aus:
 - **WestPlay** (≤ v2.4.1, `GPL-3.0-or-later`)
 - **truckermudgeon/maps** (`GPL-3.0`)
 - **ETS2LA** (`MIT` / `GPL-3.0`)

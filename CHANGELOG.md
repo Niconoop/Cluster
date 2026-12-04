@@ -9,6 +9,7 @@
   - Lizenz- und Ursprungs-Credits in `Cargo.toml`, Quellcode-Headern (`game_image.h`, `mod_mount.cpp`, `screen_mod.rs`), `menu.cpp` (`Info & Menü`) und `README.md` ergänzt sowie `plugin/Include/scs_sdk/LICENSE` übernommen.
   - Ausführliche Kartendaten-Anleitung (`Cluster/MAPS_GUIDE.md`), Liste aller 19 unterstützten digitalen LKW-Dashboards & FAQ in `Cluster/README.md` sowie automatischer GitHub-Actions-Build-/Release-Workflow (`Cluster/.github/workflows/build.yml` inkl. PE-Import-Prüfung) hinzugefügt.
   - Zwei In-Game-Vorschaubilder (`Cluster/docs/preview-map.jpg` & `Cluster/docs/preview-music.jpg`) in `Cluster/README.md` eingebunden.
+  - **Claude** als Contributor (`Co-Authored-By: Claude <noreply@anthropic.com>`) sowie in `Cluster/README.md` vermerkt.
 
 ### Fixed
 - **Routenfarbe folgt jetzt live der Akzentfarbe (`tacho/mod.rs`, `scene3d/render.rs`, `scene3d/mod.rs`)**: Die 2D-Kartenroute nutzt jetzt `self.settings.accent` statt festem Orange (`#f5a524`), und der Routen-Mesh-Cache (`RouteDraw`) prüft `d.color == color`, sodass ein Farbwechsel im `Strg+F9`-Menü die Route auf Karte und in der 3D-Ansicht sofort live umfärbt.
