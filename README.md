@@ -7,6 +7,14 @@
 
 ---
 
+## Vorschau
+
+| 2D-Offline-Karte im Kombiinstrument | Lokales Musik-Widget (Windows SMTC) |
+|---|---|
+| ![Cluster 2D-Offline-Karte im Cockpit](docs/preview-map.jpg) | ![Cluster Musik-Widget im Cockpit](docs/preview-music.jpg) |
+
+---
+
 ## Features
 - **6 Tacho-Designs**: GT Linie, Zeiger, Werksuhr, Ziffer, Kombi, Fahrerhaus (Direct2D + DirectWrite, 1280×480).
 - **2D-Vektorkarte & 3D-Fahransicht** direkt im Kombiinstrument (Direct3D 11), inkl. Routenlinie in frei wählbarer Akzentfarbe, 3D-Außenspiegel beim Blinken, Blitzer-Warnungen, Ampelphasen sowie KI- und Multiplayer-Fahrzeugen (Convoy, TruckersMP, TrucklineMP).
