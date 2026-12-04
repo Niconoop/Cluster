@@ -71,8 +71,6 @@ Cluster patcht automatisch alle modernen LKWs mit digitalem 8:3-Kombiinstrument 
 
 - **Warum erscheint der Tacho in meinem LKW nicht?**  
   Prüfe, ob du einen der oben gelisteten LKWs mit digitalem Display fährst, ob die Zündung/Elektrik eingeschaltet ist und ob `Dokumente\<Spiel>\Cluster\Cluster.log` meldet `mod mount: ... erfolgreich eingebunden`.
-- **Ich nutze `OPCPlugin.dll` — gibt es Konflikte?**  
-  Falls `OPCPlugin.dll` im selben `plugins`-Ordner liegt, bleibt `Cluster.dll` automatisch inaktiv, um Textur-Konflikte zu vermeiden. Entferne `OPCPlugin.dll` vorübergehend, wenn du `Cluster.dll` eigenständig nutzen möchtest. `OPCImmersion.dll` (`Strg+F8`) und `ts-fmod-plugin-v2.dll` laufen problemlos parallel.
 - **Warum sind keine Kartendaten im Git-Repository?**  
   Kartendaten werden aus deinen eigenen Spielarchiven (bzw. ProMods) extrahiert und dürfen insbesondere bei ProMods laut EULA nicht weiterverbreitet werden. In [MAPS_GUIDE.md](MAPS_GUIDE.md) findest du die Schritt-für-Schritt-Anleitung, um sie lokal selbst zu erzeugen.
 - **Wo speichert Cluster meine Einstellungen?**  
