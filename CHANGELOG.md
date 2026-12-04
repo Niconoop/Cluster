@@ -7,6 +7,7 @@
   - Offizieller Lizenztext in `Cluster/LICENSE` (`GPL-3.0-or-later`) sowie vollständige Drittanbieter-Credits in `Cluster/THIRD_PARTY_LICENSES.md` (WestPlay, truckermudgeon/maps, ETS2LA, SCS SDK MIT, TruckersMP SDK MIT, Dear ImGui MIT, MinHook BSD-2, CityHash MIT, OFL-Schriften).
   - `Cluster/.gitignore` angelegt (schließt `core/target/`, `plugin/x64/` und `dist/` inkl. Kartendaten/Binaries sauber aus).
   - Lizenz- und Ursprungs-Credits in `Cargo.toml`, Quellcode-Headern (`game_image.h`, `mod_mount.cpp`, `screen_mod.rs`), `menu.cpp` (`Info & Menü`) und `README.md` ergänzt sowie `plugin/Include/scs_sdk/LICENSE` übernommen.
+  - Ausführliche Kartendaten-Anleitung (`Cluster/MAPS_GUIDE.md`), Liste aller 19 unterstützten digitalen LKW-Dashboards & FAQ in `Cluster/README.md` sowie automatischer GitHub-Actions-Build-/Release-Workflow (`Cluster/.github/workflows/build.yml` inkl. PE-Import-Prüfung) hinzugefügt.
 
 ### Fixed
 - **Routenfarbe folgt jetzt live der Akzentfarbe (`tacho/mod.rs`, `scene3d/render.rs`, `scene3d/mod.rs`)**: Die 2D-Kartenroute nutzt jetzt `self.settings.accent` statt festem Orange (`#f5a524`), und der Routen-Mesh-Cache (`RouteDraw`) prüft `d.color == color`, sodass ein Farbwechsel im `Strg+F9`-Menü die Route auf Karte und in der 3D-Ansicht sofort live umfärbt.

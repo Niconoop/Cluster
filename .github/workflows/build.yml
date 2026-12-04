@@ -1,0 +1,140 @@
+name: Build Cluster.dll
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build & Verify Cluster.dll (x64 Release)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (MSVC x64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo registry & target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            core/target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('core/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path core/Cargo.toml
+
+      - name: Build cluster_core.lib (Release, static /MT CRT)
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --manifest-path core/Cargo.toml --release --lib
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build Cluster.dll (Release x64)
+        run: msbuild plugin/Cluster.sln /p:Configuration=Release /p:Platform=x64 /m /v:minimal
+
+      - name: Verify PE imports, exports, and offline purity
+        shell: pwsh
+        run: |
+          @'
+          import ctypes, hashlib, os, re, struct
+
+          path = r"plugin\x64\Release\Cluster.dll"
+          data = open(path, "rb").read()
+          sha = hashlib.sha256(data).hexdigest().upper()
+          print(f"Cluster.dll: {len(data):,} bytes ({len(data)/1048576:.2f} MB), SHA256={sha}")
+
+          pe_off = struct.unpack_from("<I", data, 0x3C)[0]
+          num_sec = struct.unpack_from("<H", data, pe_off + 6)[0]
+          opt_sz = struct.unpack_from("<H", data, pe_off + 20)[0]
+          opt_off = pe_off + 24
+          exp_rva, _ = struct.unpack_from("<II", data, opt_off + 112)
+          imp_rva, _ = struct.unpack_from("<II", data, opt_off + 112 + 8)
+
+          secs = []
+          for i in range(num_sec):
+              o = opt_off + opt_sz + i * 40
+              vsize, vrva, rsz, rptr = struct.unpack_from("<IIII", data, o + 8)
+              secs.append((vrva, max(vsize, rsz), rptr))
+
+          def rva_to_off(rva):
+              for vrva, sz, rptr in secs:
+                  if vrva <= rva < vrva + sz:
+                      return rptr + (rva - vrva)
+              return None
+
+          def read_cstr(rva):
+              off = rva_to_off(rva)
+              return data[off:data.index(b"\0", off)].decode("ascii", "replace")
+
+          imports = []
+          off = rva_to_off(imp_rva)
+          while True:
+              _, _, _, nrva, _ = struct.unpack_from("<IIIII", data, off)
+              if not nrva:
+                  break
+              imports.append(read_cstr(nrva))
+              off += 20
+
+          exports = []
+          off = rva_to_off(exp_rva)
+          num_names = struct.unpack_from("<I", data, off + 24)[0]
+          names_rva = struct.unpack_from("<I", data, off + 32)[0]
+          noff = rva_to_off(names_rva)
+          for i in range(num_names):
+              nrva = struct.unpack_from("<I", data, noff + i * 4)[0]
+              exports.append(read_cstr(nrva))
+
+          lower = [x.lower() for x in imports]
+          for bad in ["winmm.dll", "dinput.dll", "vcruntime140.dll", "msvcp140.dll", "ws2_32.dll", "winhttp.dll", "wininet.dll"]:
+              assert bad not in lower, f"FORBIDDEN IMPORT: {bad}"
+          assert "dinput8.dll" in lower, "Missing dinput8.dll"
+          for req in ["scs_telemetry_init", "scs_telemetry_shutdown", "truckersmp_init", "truckersmp_shutdown", "cluster_plugin_version_tag"]:
+              assert req in exports, f"Missing export: {req}"
+          assert not re.search(rb"joyGetPosEx|open-pipe-club|workers\.dev", data, re.IGNORECASE), "Forbidden string found"
+          print("PE verification passed!")
+          '@ | python -
+
+      - name: Package clean release ZIP (no game/ProMods assets)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-pkg | Out-Null
+          Copy-Item plugin\x64\Release\Cluster.dll release-pkg\Cluster.dll
+          Copy-Item LICENSE release-pkg\LICENSE
+          Copy-Item THIRD_PARTY_LICENSES.md release-pkg\THIRD_PARTY_LICENSES.md
+          Copy-Item README.md release-pkg\README.md
+          Copy-Item MAPS_GUIDE.md release-pkg\MAPS_GUIDE.md
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { 'dev' }
+          Compress-Archive -Path release-pkg\* -DestinationPath "Cluster-$tag-win64.zip" -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cluster-win64
+          path: Cluster-*-win64.zip
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Cluster-*-win64.zip
+          generate_release_notes: true
