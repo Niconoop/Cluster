@@ -121,10 +121,3 @@ Kopiere den fertigen Inhalt von `out\maps-data\` in deinen Ordner:
 <ETS2>\bin\win_x64\plugins\Cluster\maps-data\
 ```
 *(oder wähle den Pfad direkt im Spiel unter `Strg+F9` → **Offline & Karten**).*
-
----
-
-## 4. RAM-Hinweis (Geräte mit 16 GB RAM / Handhelds)
-Wenn dein System wenig freien Arbeitsspeicher hat:
-- Cluster entlädt Karte/3D automatisch nach **90 s Nichtnutzung** oder bei **< 900 MB freiem RAM**.
-- Im Menü (`Strg+F9` → **Karte & 3D**) kannst du **2D-Karte & 3D-Ansicht** oder den **Straßengraph** jederzeit einzeln abschalten oder mit einem Klick auf **„Straßengraph jetzt freigeben“** sofort RAM zurückholen.
