@@ -45,7 +45,7 @@ struct ClusterSettingsC
 	uint8_t accent_r;
 	uint8_t accent_g;
 	uint8_t accent_b;
-	uint8_t _pad;
+	uint8_t show_lane_assist;     // Spurhaltewarnung (früher Füllbyte)
 	float brightness;             // 40..100
 	float scale;                  // 0.7..1.4
 	float map_zoom;               // 8..18
@@ -91,6 +91,7 @@ int32_t cluster_core_take_frame(
 uint8_t cluster_core_is_enabled();
 void cluster_core_cycle_widget();
 void cluster_core_cycle_zoom();
+void cluster_core_reset_trip();
 
 void cluster_core_get_bindings(ClusterBindings* out);
 void cluster_core_get_settings(ClusterSettingsC* out);

@@ -70,6 +70,14 @@ pub struct Poly {
 }
 
 pub fn prep(points: &[[f64; 3]], o: Origin) -> Poly {
+    prep_with(points, o, false)
+}
+
+/// Wie `prep`; `cubic`: die Punkte sind gleichmäßig im Parameter abgetastete kubische Kurven (Straßen und
+/// Kreuzungsspuren aus routing::geometry). Dann wird die Richtung an den Enden exakt aus vier Punkten bestimmt statt
+/// aus dem letzten Teilstück – sonst steht die Querkante am Ende um den halben Knickwinkel schief, und zwei
+/// aneinanderstoßende Stücke liegen am Übergang nicht in einer Linie (Versatz wächst mit dem Abstand zur Mitte).
+pub fn prep_with(points: &[[f64; 3]], o: Origin, cubic: bool) -> Poly {
     let p: Vec<[f64; 2]> = points.iter().map(|q| [q[0] - o.x, q[1] - o.z]).collect();
     let h: Vec<f64> = points.iter().map(|q| if q[2].is_finite() { q[2] - o.y } else { 0.0 }).collect();
     let mut n = Vec::with_capacity(p.len());
@@ -82,6 +90,23 @@ pub fn prep(points: &[[f64; 3]], o: Origin) -> Poly {
         let l = if l > 0.0 { l } else { 1.0 };
         tx /= l;
         tz /= l;
+        if cubic && p.len() >= 4 && (i == 0 || i == p.len() - 1) {
+            // einseitige Ableitung 3. Ordnung (exakt für kubische Kurven): (−11 p0 + 18 p1 − 9 p2 + 2 p3) / 6h
+            let k = |j: usize| if i == 0 { p[j] } else { p[p.len() - 1 - j] };
+            let mut d = [0.0; 2];
+            for c in 0..2 {
+                d[c] = -11.0 * k(0)[c] + 18.0 * k(1)[c] - 9.0 * k(2)[c] + 2.0 * k(3)[c];
+            }
+            if i != 0 {
+                d = [-d[0], -d[1]];
+            }
+            let dl = d[0].hypot(d[1]);
+            // nur übernehmen, wenn plausibel (gleiche Richtung wie das Endstück, höchstens ~25° daneben)
+            if dl > 1e-9 && (d[0] * tx + d[1] * tz) / dl > 0.9 {
+                tx = d[0] / dl;
+                tz = d[1] / dl;
+            }
+        }
         n.push([-tz, tx]);
         if i > 0 {
             cum.push(cum[i - 1] + (p[i][0] - p[i - 1][0]).hypot(p[i][1] - p[i - 1][1]));
@@ -123,7 +148,7 @@ pub fn build_roads(pieces: &[ScenePiece], o: Origin) -> Roads {
         if pc.points.len() < 2 {
             continue;
         }
-        let pl = prep(&pc.points, o);
+        let pl = prep_with(&pc.points, o, matches!(pc.kind, "road" | "curve"));
         let lift = if pc.kind == "road" { 0.0 } else { -0.06 };
         let n = pl.p.len();
         for sd in &pc.sides {
@@ -134,8 +159,9 @@ pub fn build_roads(pieces: &[ScenePiece], o: Origin) -> Roads {
             let mut l: Vec<[f32; 3]> = (0..n).map(|i| at3(&pl, i, d0, lift)).collect();
             let mut r: Vec<[f32; 3]> = (0..n).map(|i| at3(&pl, i, d1, lift)).collect();
             // Enden etwas verlängern: zwischen zwei Stücken bleibt sonst eine feine Fuge
-            for (i, j) in [(0, 1), (n - 1, n - 2)] {
-                let (dx, dz) = (pl.p[i][0] - pl.p[j][0], pl.p[i][1] - pl.p[j][1]);
+            // (entlang der Richtung am Ende, nicht des letzten Teilstücks)
+            for (i, sign) in [(0, -1.0), (n - 1, 1.0)] {
+                let (dx, dz) = (pl.n[i][1] * sign, -pl.n[i][0] * sign);
                 let len = dx.hypot(dz);
                 if len > 1e-6 {
                     let (ex, ez) = ((dx / len * 0.3) as f32, (dz / len * 0.3) as f32);

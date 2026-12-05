@@ -707,6 +707,15 @@ namespace cluster::menu
 				toggleRow("Drehzahl-Warnung", "Hebt den Drehzahlbereich optisch hervor, wenn du nahe am Begrenzer fährst.", &g_cfg.show_rpm_warning);
 				toggleRow("Blinker im Tacho", "Zeigt grüne Blinkerpfeile und Warnblinker direkt im Display.", &g_cfg.show_blinkers);
 				toggleRow("Tempomat anzeigen", "Blendet die eingestellte Tempomat-Geschwindigkeit ein.", &g_cfg.show_cruise);
+				toggleRow("Spurhaltewarnung", "Ab 60 km/h: Meldung in der Mitte, wenn du ohne Blinker auf eine Fahrbahnmarkierung zudriftest.", &g_cfg.show_lane_assist);
+				ImGui::Dummy(ImVec2(0, px(2)));
+				if (button("Trip auf 0 stellen")) cluster_core_reset_trip();
+				ImGui::SameLine();
+				ImGui::PushFont(g_small);
+				ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
+				ImGui::TextUnformatted("Trip-Kilometer unten links im Tacho");
+				ImGui::PopStyleColor();
+				ImGui::PopFont();
 			}
 			endCard();
 		}

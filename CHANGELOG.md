@@ -1,5 +1,15 @@
 # Changelog — Cluster (`Cluster.dll`)
 
+## [1.1.0] - 2026-12-05
+
+### Added
+- **Spurhaltewarnung (`core/src/tacho/lane.rs`, `routing::roads_near`)**: Ab 60 km/h zeigt der Tacho in der Mitte „Spur verlassen“, wenn der Lkw ohne Blinker auf eine Fahrbahnmarkierung (Leitlinie, Mittellinie, Fahrbahnrand) zudriftet und sie mit der Außenkante berührt; die überfahrene Linie pulsiert orange. Spurlage aus den lokalen Kartendaten (Straßen im Umkreis von 220 m, im Hintergrund geladen), keine Warnung in Kreuzungen, beim Blinken, mit Warnblinker und 2,5 s danach. Braucht Kartendaten und den Straßengraphen. Schalter „Spurhaltewarnung“ im Menü (`showLaneAssist`, belegt das bisherige Füllbyte von `ClusterSettingsC`).
+- **Trip-Kilometer**: Unten links stehen jetzt Tank, Ø-Verbrauch und Trip in festen Spalten. Der Trip zählt ab der letzten Rückstellung (Knopf „Trip auf 0 stellen“ im Menü, `cluster_core_reset_trip`), gespeichert in `Dokumente\<Spiel>\Cluster	rip.json`; bei Lkw-Wechsel beginnt er neu.
+
+### Fixed
+- **Ø-Verbrauch flackerte**: Der Spielwert pendelt zwischen Nachbarwerten und meldet kurz 0 – jetzt geglättet, neue Zahl erst bei deutlicher Änderung und höchstens alle 2 s.
+- **Übergänge der Straßenstücke in Karte/3D nicht in einer Linie (`scene3d/mesh.rs`)**: Die Querkante am Ende eines Stücks folgte dem letzten Polylinien-Teilstück statt der Straßenrichtung am Knoten (bis 0,8 m Versatz am Fahrbahnrand). Die Richtung an den Enden wird jetzt exakt aus der Hermite-Kurve bestimmt. Test `scene3d::tests::road_joints_line_up`.
+
 ## [1.0.0] - 2026-12-04
 
 ### Added

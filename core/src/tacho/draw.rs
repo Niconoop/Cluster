@@ -81,6 +81,8 @@ pub struct Settings {
     pub rpm_warning: bool,
     pub blinkers: bool,
     pub cruise: bool,
+    /// Spurhaltewarnung (showLaneAssist)
+    pub lane_assist: bool,
     pub brightness: f32,
     pub scale: f32,
     /// Karte: MapLibre-Zoomstufe (Spieltaste `mix dashmapzoom`)
@@ -91,6 +93,8 @@ pub struct Settings {
     pub nearby: bool,
     /// 3D: beim Blinken den Außenspiegel einblenden (carPlayDrive3dMirrors)
     pub mirrors: bool,
+    /// Trip auf 0 gestellt um (ms seit 1970, tripResetAt); neuer Wert = jetzt zurückstellen
+    pub trip_reset_at: f64,
 }
 
 /// Was der Tacho aus der Telemetrie braucht
@@ -131,6 +135,8 @@ pub struct Data {
     pub adblue: bool,
     pub electric: bool,
     pub engine: bool,
+    /// Trip-Kilometer (auf 0,1 km gerundet); None ohne Kilometerstand
+    pub trip: Option<f32>,
 }
 
 // ── Meldungen vom Lkw ────────────────────────────────────────────────────────────────────────────────────────────
@@ -256,6 +262,33 @@ fn message(c: &Canvas, f: &Frame, th: &Theme, u: &Units, a: Alert, k: f32, x: f3
     }
 }
 
+/// Spurhaltewarnung in der Mitte: zwei Fahrbahnlinien, die überfahrene pulsiert orange, der Lkw ist zu ihr versetzt
+fn lane_message(c: &Canvas, f: &Frame, th: &Theme, x: f32, y: f32, w: f32, h: f32) {
+    let left = f.lane.0 > 0.0;
+    let pulse = f.lane.0.max(f.lane.1).clamp(0.0, 1.0);
+    let size = 64.0;
+    let total = size + 18.0 + 30.0 + 12.0 + 18.0;
+    let top = y + (h - total) / 2.0;
+    let ix = x + w / 2.0 - size / 2.0;
+    let (warn, calm) = (LANE.alpha(0.25 + 0.75 * pulse), th.dim);
+    let (lc, rc) = if left { (warn, calm) } else { (calm, warn) };
+    c.svg_path("M3 21 7 3", 24.0, ix, top, size, PathMode::Stroke(2.2), lc);
+    c.svg_path("M21 21 17 3", 24.0, ix, top, size, PathMode::Stroke(2.2), rc);
+    let truck: [&str; 2] = if left { ["M7.5 18h5v-8h-5z", "M8.5 10V8h3v2"] } else { ["M11.5 18h5v-8h-5z", "M12.5 10V8h3v2"] };
+    for p in truck {
+        c.svg_path(p, 24.0, ix, top, size, PathMode::Stroke(1.6), th.fg);
+    }
+    let title = Font::new(th.font, 600, 30.0);
+    if let Some(t) = c.g.layout("Spur verlassen", &title, w - 20.0, 1) {
+        c.text(&t, x + w / 2.0 - t.width / 2.0, top + size + 18.0 + 30.0 * 0.8, th.fg);
+    }
+    let hint = Font::new(th.font, 400, 16.0);
+    let text = if left { "Linie links ohne Blinker überfahren" } else { "Linie rechts ohne Blinker überfahren" };
+    if let Some(t) = c.g.layout(text, &hint, w - 20.0, 1) {
+        c.text(&t, x + w / 2.0 - t.width / 2.0, top + size + 18.0 + 30.0 + 12.0 + 16.0 * 0.85, th.dim);
+    }
+}
+
 pub struct Media {
     pub title: String,
     pub artist: String,
@@ -274,6 +307,8 @@ pub struct Frame<'a> {
     pub has_nav: bool,
     pub light: Option<&'a TrafficLight>,
     pub spot: (f32, f32),
+    /// Spurhaltewarnung links/rechts (0..1, pulsiert)
+    pub lane: (f32, f32),
     /// Geglättete Anzeige (Zeiger gleiten wie im CSS 260 ms zum neuen Wert)
     pub speed_s: f32,
     pub rpm_s: f32,
@@ -401,6 +436,8 @@ fn theme(d: Design) -> Theme {
 
 const RED: Color = Color::rgb(0xef, 0x44, 0x44);
 const AMBER: Color = Color::rgb(0xf5, 0xa5, 0x24);
+/// Spurhaltewarnung in der Mitte (orange)
+const LANE: Color = Color::rgb(0xf9, 0x73, 0x16);
 const GREEN: Color = Color::rgb(0x3c, 0xcf, 0x6e);
 const ECO: Color = Color::rgb(0x3f, 0x9a, 0x5f);
 const REDZONE: Color = Color::rgb(0xc4, 0x45, 0x3c);
@@ -703,12 +740,19 @@ fn top_bar(c: &Canvas, f: &Frame, th: &Theme, u: &Units) {
 
 fn bottom_bar(c: &Canvas, f: &Frame, th: &Theme, u: &Units) {
     let font = |w: u16| Font::new(th.font, w, 15.0);
-    let mut x = 40.0;
-    x += c.text_at("Tank ", &font(400), x, 464.0, 0.0, th.dim);
-    x += c.text_at(&format!("{} L", de_int(f.d.fuel)), &font(400), x, 464.0, 0.0, th.fg);
+    // feste Spalten: Tank, Verbrauch, Trip (springen nicht, wenn sich die Breite einer Zahl ändert)
+    let x = 40.0 + c.text_at("Tank ", &font(400), 40.0, 464.0, 0.0, th.dim);
+    c.text_at(&format!("{} L", de_int(f.d.fuel)), &font(400), x, 464.0, 0.0, th.fg);
     if f.d.avg_consumption > 0.0 {
         let s = format!("{:.1}", f.d.avg_consumption * 100.0).replace('.', ",");
-        c.text_at(&format!("Ø {s} L/100 km"), &font(400), x + 14.0, 464.0, 0.0, th.dim);
+        c.text_at(&format!("Ø {s} L/100 km"), &font(400), 150.0, 464.0, 0.0, th.dim);
+    }
+    if let Some(trip) = f.d.trip {
+        let v = trip * if u.mph { 0.621371 } else { 1.0 };
+        let tenths = (v as f64 * 10.0 + 1e-3).floor() as i64;
+        let s = format!("{},{} {}", de_int((tenths / 10) as f32), tenths % 10, u.dist_unit);
+        let x = 292.0 + c.text_at("Trip ", &font(400), 292.0, 464.0, 0.0, th.dim);
+        c.text_at(&s, &font(400), x, 464.0, 0.0, th.fg);
     }
     // rechtsbündig: Teile von rechts nach links
     let parts: Vec<(String, Color)> = if f.has_nav && u.nav_dist > 0.0 {
@@ -1419,7 +1463,14 @@ pub fn draw(c: &mut Canvas, f: &Frame) {
         limit_sign(c, layout.sign.0, layout.sign.1, layout.sign.2, u.limit);
     }
     // Mitte (eingeblendet nach einem Wechsel: steigt 16 px von unten auf)
-    if let Some((a, k)) = f.message {
+    let lane_on = (f.lane.0 > 0.0 || f.lane.1 > 0.0) && !f.message.is_some_and(|(a, _)| a.sticky());
+    if lane_on {
+        let (x, y, w, h) = layout.widget;
+        if f.scene.is_some() {
+            c.rrect(x + 10.0, y + h / 2.0 - 95.0, w - 20.0, 190.0, 8.0, th.bg.alpha(0.9));
+        }
+        lane_message(c, f, &th, x, y, w, h);
+    } else if let Some((a, k)) = f.message {
         let (x, y, w, h) = layout.widget;
         if f.scene.is_some() {
             // über Karte/3D mit dunklem Grund

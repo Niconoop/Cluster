@@ -33,6 +33,8 @@ pub struct Live {
     pub nav_distance: f32,
     pub speed_limit: f32,
     pub avg_consumption: f32,
+    /// Kilometerstand des Lkw (km)
+    pub odometer: f32,
     pub paused: bool,
     pub cargo: String,
     pub dest: String,
@@ -251,6 +253,7 @@ pub fn push_raw(
         nav_distance: r.f32(1060),
         speed_limit,
         avg_consumption: avg_cons,
+        odometer: r.f32(1056),
         paused: r.b(4),
         cargo: r.string(2620, 64),
         dest: r.string(2748, 64),

@@ -18,6 +18,8 @@ pub struct ClusterSettings {
     pub show_rpm_warning: bool,
     pub show_blinkers: bool,
     pub show_cruise: bool,
+    /// Spurhaltewarnung: Markierung ohne Blinker überfahren
+    pub show_lane_assist: bool,
     pub brightness: f32,
     pub scale: f32,
     pub map_zoom: f32,
@@ -51,6 +53,7 @@ impl Default for ClusterSettings {
             show_rpm_warning: true,
             show_blinkers: true,
             show_cruise: true,
+            show_lane_assist: true,
             brightness: 100.0,
             scale: 1.0,
             map_zoom: 14.5,

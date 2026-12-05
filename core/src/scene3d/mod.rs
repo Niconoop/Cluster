@@ -794,6 +794,50 @@ pub mod tests {
     use super::*;
     use crate::telemetry::{Live, Telemetry};
 
+    /// Übergänge zwischen Straßenstücken: Fahrbahnränder zweier aneinanderstoßender Stücke müssen sich treffen
+    /// (`cargo test --lib scene3d::tests::road_joints_line_up -- --ignored --nocapture`)
+    #[test]
+    #[ignore]
+    fn road_joints_line_up() {
+        let t = hamburg();
+        let l = t.live.as_ref().unwrap();
+        let pieces = crate::routing::scene_near(l.pos_x, l.pos_z, 1500.0, "sp").unwrap();
+        let o = mesh::Origin { x: l.pos_x, z: l.pos_z, y: 0.0 };
+        let roads: Vec<_> = pieces.iter().filter(|p| matches!(p.kind, "road") && p.points.len() >= 4).collect();
+        for cubic in [false, true] {
+            let polys: Vec<_> = roads.iter().map(|p| mesh::prep_with(&p.points, o, cubic)).collect();
+            let (mut worst, mut sum, mut count) = (0.0f64, 0.0, 0);
+            for (a, pa) in polys.iter().enumerate() {
+                for (b, pb) in polys.iter().enumerate().skip(a + 1) {
+                    for ia in [0, pa.p.len() - 1] {
+                        for ib in [0, pb.p.len() - 1] {
+                            if (pa.p[ia][0] - pb.p[ib][0]).hypot(pa.p[ia][1] - pb.p[ib][1]) > 0.05 {
+                                continue;
+                            }
+                            // gleiche oder umgekehrte Laufrichtung: Normalen gleich oder entgegengesetzt
+                            let dot = pa.n[ia][0] * pb.n[ib][0] + pa.n[ia][1] * pb.n[ib][1];
+                            if dot.abs() < 0.9 {
+                                continue;
+                            }
+                            let d = roads[a].sides.iter().fold(0.0f64, |m, s| m.max(s.from.abs()).max(s.to.abs()));
+                            let sb = dot.signum();
+                            let ea = [pa.p[ia][0] + pa.n[ia][0] * d, pa.p[ia][1] + pa.n[ia][1] * d];
+                            let eb = [pb.p[ib][0] + pb.n[ib][0] * d * sb, pb.p[ib][1] + pb.n[ib][1] * d * sb];
+                            let gap = (ea[0] - eb[0]).hypot(ea[1] - eb[1]);
+                            worst = worst.max(gap);
+                            sum += gap;
+                            count += 1;
+                        }
+                    }
+                }
+            }
+            println!("exakte Enden {cubic}: {count} Übergänge, Versatz am Rand Ø {:.3} m, max {:.3} m", sum / count.max(1) as f64, worst);
+            if cubic {
+                assert!(worst < 0.05, "Ränder treffen sich nicht: {worst:.3} m");
+            }
+        }
+    }
+
     /// Lkw auf einer Route bei Hamburg (Autobahn), mit Kartendaten aus maps-data
     pub fn hamburg() -> Telemetry {
         let dir = std::env::current_dir().unwrap().ancestors().map(|a| a.join("maps-data")).find(|d| d.join("europe-nodes.json").exists()).expect("maps-data");

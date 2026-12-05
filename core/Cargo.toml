@@ -1,6 +1,6 @@
 [package]
 name = "cluster-core"
-version = "1.0.0"
+version = "1.1.0"
 authors = ["Niconoop"]
 license = "GPL-3.0-or-later"
 description = "Standalone offline digital instrument cluster core for ETS2 and ATS (Direct2D + Direct3D 11)"

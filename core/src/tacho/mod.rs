@@ -3,6 +3,7 @@
 //! per Zero-Copy-Double-Buffer an den DX11-Present-Hook von `Cluster.dll`.
 
 pub mod draw;
+mod lane;
 pub mod nav;
 
 use parking_lot::Mutex;
@@ -23,6 +24,85 @@ pub const TACHO_HEIGHT: u32 = 480;
 const MESSAGE_FOR: Duration = Duration::from_secs(7);
 const MESSAGE_FORGET: Duration = Duration::from_secs(10);
 const SCENE_IDLE_CLOSE: Duration = Duration::from_secs(90);
+
+/// Menüknopf „Trip auf 0 stellen“ (cluster_core_reset_trip); der Render-Thread übernimmt ihn beim nächsten Bild
+static TRIP_RESET: AtomicBool = AtomicBool::new(false);
+
+pub fn request_trip_reset() {
+    TRIP_RESET.store(true, Ordering::SeqCst);
+}
+
+/// Trip-Zähler aus dem Kilometerstand; gespeichert in `Dokumente\<Spiel>\Cluster	rip.json`
+struct Trip {
+    start: f64,
+    last: f64,
+    saved_last: f64,
+}
+
+impl Trip {
+    fn path() -> std::path::PathBuf {
+        crate::cluster_data_dir().join("trip.json")
+    }
+
+    fn load() -> Trip {
+        let v: serde_json::Value = std::fs::read_to_string(Self::path()).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+        let f = |k: &str| v[k].as_f64().unwrap_or(0.0);
+        Trip { start: f("start"), last: f("last"), saved_last: f("last") }
+    }
+
+    /// Trip-Kilometer zum Kilometerstand `odo` (km) und ob der Stand gespeichert werden soll
+    fn update(&mut self, odo: f64, reset: bool) -> (f32, bool) {
+        let mut changed = false;
+        if reset || self.start <= 0.0 || odo < self.start || (self.last > 0.0 && (odo - self.last).abs() > 3.0) {
+            // Rückstellung, erster Start, anderer Lkw (Stand springt) oder Stand kleiner als der Beginn: neu ab hier
+            self.start = odo;
+            changed = true;
+        }
+        self.last = odo;
+        let save = changed || (odo - self.saved_last).abs() >= 1.0;
+        if save {
+            self.saved_last = odo;
+        }
+        ((((odo - self.start).max(0.0) * 10.0).floor() / 10.0) as f32, save)
+    }
+
+    fn save(&self) {
+        let path = Self::path();
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(path, serde_json::json!({ "start": self.start, "last": self.last }).to_string());
+    }
+}
+
+/// Durchschnittsverbrauch ruhig anzeigen: Spielwert geglättet, neue Zahl erst bei deutlicher Änderung und
+/// höchstens alle 2 s (der Spielwert springt sonst zwischen zwei Nachbarwerten hin und her); 0 = letzten behalten
+struct SteadyConsumption {
+    filt: f32,
+    shown: f32,
+    at: Option<Instant>,
+}
+
+impl SteadyConsumption {
+    fn update(&mut self, raw: f32, dt: f32, now: Instant) -> f32 {
+        if !(raw.is_finite() && raw > 0.0) {
+            return self.shown;
+        }
+        if self.shown <= 0.0 {
+            self.filt = raw;
+            self.shown = (raw * 1000.0).round() / 1000.0;
+            self.at = Some(now);
+            return self.shown;
+        }
+        self.filt += (raw - self.filt) * (dt / 3.0).min(1.0);
+        let away = ((self.filt - self.shown) * 100.0).abs() >= 0.08;
+        if away && self.at.is_none_or(|a| now.duration_since(a) >= Duration::from_secs(2)) {
+            self.shown = (self.filt * 1000.0).round() / 1000.0;
+            self.at = Some(now);
+        }
+        self.shown
+    }
+}
 
 fn settings_from(c: &ClusterSettings) -> Settings {
     let mut enabled: Vec<Widget> = c.enabled_widgets.iter().filter_map(|s| Widget::parse(s)).collect();
@@ -46,6 +126,8 @@ fn settings_from(c: &ClusterSettings) -> Settings {
         map_source: c.map_source.clone(),
         nearby: c.show_nearby,
         mirrors: c.show_mirrors,
+        lane_assist: c.show_lane_assist,
+        trip_reset_at: 0.0,
     }
 }
 
@@ -88,6 +170,7 @@ fn data_of(t: &Telemetry) -> Data {
         adblue: l.adblue_warning,
         electric: l.electric_enabled,
         engine: l.engine_enabled,
+        trip: None,
     }
 }
 
@@ -179,6 +262,9 @@ pub struct NativeTacho {
     rpm_s: f32,
     last_tick: Instant,
     spot_until: (Option<Instant>, Option<Instant>),
+    lane: lane::LaneAssist,
+    trip: Trip,
+    consumption: SteadyConsumption,
     widget_since: Instant,
     last_key: u64,
     alerts: Vec<(Alert, Instant, Instant)>,
@@ -209,6 +295,9 @@ impl NativeTacho {
             rpm_s: 0.0,
             last_tick: Instant::now(),
             spot_until: (None, None),
+            lane: lane::LaneAssist::new(),
+            trip: Trip::load(),
+            consumption: SteadyConsumption { filt: 0.0, shown: 0.0, at: None },
             widget_since: Instant::now() - Duration::from_secs(5),
             last_key: 0,
             alerts: Vec::new(),
@@ -291,7 +380,7 @@ impl NativeTacho {
         self.sync_smtc(now);
 
         let t = crate::telemetry::latest().unwrap_or_default();
-        let d = data_of(&t);
+        let mut d = data_of(&t);
         let dt = now.duration_since(self.last_tick).as_secs_f32().min(0.5);
         self.last_tick = now;
 
@@ -303,6 +392,16 @@ impl NativeTacho {
         }
         if (self.rpm_s - d.rpm).abs() < 1.0 {
             self.rpm_s = d.rpm.max(0.0);
+        }
+        if d.connected {
+            d.avg_consumption = self.consumption.update(d.avg_consumption, dt, now);
+            if let Some(l) = t.live.as_ref().filter(|l| l.odometer > 0.0) {
+                let (km, save) = self.trip.update(l.odometer as f64, TRIP_RESET.swap(false, Ordering::SeqCst));
+                if save {
+                    self.trip.save();
+                }
+                d.trip = Some(km);
+            }
         }
 
         // Navi (nur mit Straßengraph, falls aktiviert und Kartendaten lokal vorhanden)
@@ -337,6 +436,17 @@ impl NativeTacho {
             if self.spot_until.0.is_some_and(|u| u > now) { 1.0 } else { 0.0 },
             if self.spot_until.1.is_some_and(|u| u > now) { 1.0 } else { 0.0 },
         );
+        // Spurhaltewarnung (ohne Blinker auf die Markierung): in der Mitte, die überfahrene Linie pulsiert 2,5× pro Sekunde.
+        // Braucht den Straßengraphen (nur wenn er erlaubt ist und Kartendaten da sind)
+        let lane_on = self.settings.lane_assist && d.connected && self.cfg.nav_graph_enabled && crate::routing::map_dir().is_some();
+        let (ll, lr) = self.lane.update(&t, variant_of(&self.settings.map_source, &t), lane_on, now);
+        let lane = if ll > 0.0 || lr > 0.0 {
+            let ph = (now.duration_since(self.widget_since).as_secs_f32() * 2.5).fract();
+            let k = ((0.55 + 0.45 * (ph * std::f32::consts::TAU).cos()) * 10.0).round() / 10.0;
+            (ll * k, lr * k)
+        } else {
+            (0.0, 0.0)
+        };
 
         let widget_in = (self.widget_since.elapsed().as_secs_f32() / 0.32).min(1.0);
 
@@ -406,7 +516,7 @@ impl NativeTacho {
         let key = {
             use std::hash::{Hash, Hasher};
             let mut h = std::collections::hash_map::DefaultHasher::new();
-            format!("{d:?}{:?}{:?}{spot:?}", self.settings, self.nav).hash(&mut h);
+            format!("{d:?}{:?}{:?}{spot:?}{lane:?}", self.settings, self.nav).hash(&mut h);
             ((self.speed_s * 10.0) as i64, self.rpm_s as i64, (widget_in * 30.0) as i32).hash(&mut h);
             message.map(|(a, k)| (a, (k * 30.0) as i32)).hash(&mut h);
             light.as_ref().map(|l| format!("{l:?}")).hash(&mut h);
@@ -427,6 +537,7 @@ impl NativeTacho {
             has_nav,
             light: light.as_ref(),
             spot,
+            lane,
             speed_s: self.speed_s,
             rpm_s: self.rpm_s,
             widget_in,

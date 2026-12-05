@@ -15,9 +15,19 @@
 
 ---
 
+## Vorschau
+
+| 2D-Offline-Karte im Kombiinstrument | Lokales Musik-Widget (Windows SMTC) |
+|---|---|
+| ![Cluster 2D-Offline-Karte im Cockpit](docs/preview-map.jpg) | ![Cluster Musik-Widget im Cockpit](docs/preview-music.jpg) |
+
+---
+
 ## Features
 - **6 Tacho-Designs**: GT Linie, Zeiger, Werksuhr, Ziffer, Kombi, Fahrerhaus (Direct2D + DirectWrite, 1280×480).
 - **2D-Vektorkarte & 3D-Fahransicht** direkt im Kombiinstrument (Direct3D 11), inkl. Routenlinie in frei wählbarer Akzentfarbe, 3D-Außenspiegel beim Blinken, Blitzer-Warnungen, Ampelphasen sowie KI- und Multiplayer-Fahrzeugen (Convoy, TruckersMP, TrucklineMP).
+- **Spurhaltewarnung**: Ab 60 km/h meldet der Tacho in der Mitte „Spur verlassen“, wenn du ohne Blinker auf eine Fahrbahnmarkierung zudriftest (Spurlage aus den lokalen Kartendaten; abschaltbar im Menü).
+- **Trip-Kilometer** unten links neben Tank und Ø-Verbrauch, im Menü auf 0 stellbar.
 - **Spurgenaue Navigation** aus lokal generierten Kartendaten ([Anleitung: MAPS_GUIDE.md](MAPS_GUIDE.md)).
 - **Lokales Musik-Widget** über Windows SMTC (Spotify, Browser, VLC, YouTube Music usw. — ohne Internet/API).
 - **Lenkrad- & Tastatursteuerung** anhand deiner Spiel-Belegung (`controls.sii`: `mix display` & `mix dashmapzoom`) — **ausschließlich über DirectInput 8**, komplett ohne `winmm.lib` / `joyGetPosEx` (vermeidet `DINPUT.DLL`/`fmod.dll`-Heap-Crashes).
@@ -71,6 +81,8 @@ Cluster patcht automatisch alle modernen LKWs mit digitalem 8:3-Kombiinstrument 
 
 - **Warum erscheint der Tacho in meinem LKW nicht?**  
   Prüfe, ob du einen der oben gelisteten LKWs mit digitalem Display fährst, ob die Zündung/Elektrik eingeschaltet ist und ob `Dokumente\<Spiel>\Cluster\Cluster.log` meldet `mod mount: ... erfolgreich eingebunden`.
+- **Ich nutze `OPCPlugin.dll` — gibt es Konflikte?**  
+  Falls `OPCPlugin.dll` im selben `plugins`-Ordner liegt, bleibt `Cluster.dll` automatisch inaktiv, um Textur-Konflikte zu vermeiden. Entferne `OPCPlugin.dll` vorübergehend, wenn du `Cluster.dll` eigenständig nutzen möchtest. `OPCImmersion.dll` (`Strg+F8`) und `ts-fmod-plugin-v2.dll` laufen problemlos parallel.
 - **Warum sind keine Kartendaten im Git-Repository?**  
   Kartendaten werden aus deinen eigenen Spielarchiven (bzw. ProMods) extrahiert und dürfen insbesondere bei ProMods laut EULA nicht weiterverbreitet werden. In [MAPS_GUIDE.md](MAPS_GUIDE.md) findest du die Schritt-für-Schritt-Anleitung, um sie lokal selbst zu erzeugen.
 - **Wo speichert Cluster meine Einstellungen?**  

@@ -378,6 +378,15 @@ pub fn scene_near(x: f64, z: f64, radius: f64, variant: &str) -> Result<Vec<geom
     Ok(geometry::scene_pieces_all(&g, ov.as_deref(), areas.as_deref(), buildings.as_deref(), x, z, radius.clamp(50.0, 1500.0)))
 }
 
+/// Nur Straßen (mit Spuren) um (x, z), ohne Flächen und Gebäude – für die Spurhaltewarnung des Tachos
+pub fn roads_near(x: f64, z: f64, radius: f64, variant: &str) -> Result<Vec<geometry::ScenePiece>, String> {
+    let g = graph()?;
+    let ov = scene_overlay(variant, &g);
+    let mut pieces = geometry::scene_pieces_with_overlay(&g, ov.as_deref(), x, z, radius.clamp(50.0, 1500.0));
+    pieces.retain(|p| p.kind == "road" && p.points.len() >= 2 && !p.sides.is_empty());
+    Ok(pieces)
+}
+
 pub fn route_lanes(wps: &[[f64; 3]], truck: (f64, f64), variant: &str) -> Option<Vec<[f64; 4]>> {
     let g = graph().ok()?;
     let ov = scene_overlay(variant, &g);

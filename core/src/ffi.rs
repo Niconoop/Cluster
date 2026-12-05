@@ -74,7 +74,8 @@ pub struct ClusterSettingsC {
     pub accent_r: u8,
     pub accent_g: u8,
     pub accent_b: u8,
-    pub _pad: u8,
+    /// früher Füllbyte; 1 = Spurhaltewarnung an
+    pub show_lane_assist: u8,
     pub brightness: f32,
     pub scale: f32,
     pub map_zoom: f32,
@@ -121,7 +122,7 @@ fn settings_to_c(s: &config::ClusterSettings) -> ClusterSettingsC {
         accent_r: (c.r.clamp(0.0, 1.0) * 255.0).round() as u8,
         accent_g: (c.g.clamp(0.0, 1.0) * 255.0).round() as u8,
         accent_b: (c.b.clamp(0.0, 1.0) * 255.0).round() as u8,
-        _pad: 0,
+        show_lane_assist: u8::from(s.show_lane_assist),
         brightness: s.brightness,
         scale: s.scale,
         map_zoom: s.map_zoom,
@@ -161,6 +162,7 @@ unsafe fn settings_from_c(c: &ClusterSettingsC) -> config::ClusterSettings {
         show_rpm_warning: c.show_rpm_warning != 0,
         show_blinkers: c.show_blinkers != 0,
         show_cruise: c.show_cruise != 0,
+        show_lane_assist: c.show_lane_assist != 0,
         brightness: c.brightness,
         scale: c.scale,
         map_zoom: c.map_zoom,
@@ -303,6 +305,12 @@ pub extern "C" fn cluster_core_is_enabled() -> u8 {
 #[no_mangle]
 pub extern "C" fn cluster_core_cycle_widget() {
     let _ = config::cycle_widget();
+}
+
+/// Trip-Kilometer auf 0 stellen (Knopf im Menü)
+#[no_mangle]
+pub extern "C" fn cluster_core_reset_trip() {
+    crate::tacho::request_trip_reset();
 }
 
 #[no_mangle]
