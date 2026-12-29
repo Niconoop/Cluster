@@ -1,5 +1,16 @@
 # Changelog — Cluster (`Cluster.dll`)
 
+## [1.2.0] - 2026-12-29
+
+### Added
+- **Automatische Updates (`plugin/src/selfupdate.cpp`)**: Beim Spielstart fragt Cluster auf plugins.openpipeclub.com nach einer neuen Version, lädt nur geänderte Dateien im Hintergrund und tauscht sie beim Beenden des Spiels aus. Eigene Kartendaten und selbst gebaute DLLs bleiben unberührt. Schalter und Status unter „Info & Menü“.
+
+## [1.1.1] - 2026-12-19
+
+### Fixed
+- **Frachtgewicht zeigte immer 0 t** (`core/src/tacho/draw.rs`): Das Gewicht kommt in Tonnen, wurde aber nochmal durch 1000 geteilt.
+- **Spieluhr im Mehrspieler** (`plugin/src/telemetry.cpp`): Der Zeitversatz zur Server-Uhr wurde als s64 angemeldet, das Spiel lehnt das ab; jetzt s32, umgeschrieben ins 64-Bit-Feld.
+
 ## [1.1.0] - 2026-12-05
 
 ### Added

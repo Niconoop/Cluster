@@ -1075,7 +1075,7 @@ fn job(c: &Canvas, f: &Frame, th: &Theme, u: &Units, x: f32, y: f32, w: f32, h: 
         c.text(&t, x, top + 13.5, th.dim);
     }
     top += 18.0 + 6.0;
-    let mass = if d.cargo_mass > 0.0 { format!(" · {} t", format!("{:.1}", d.cargo_mass / 1000.0).replace('.', ",")) } else { String::new() };
+    let mass = if d.cargo_mass > 0.0 { format!(" · {} t", format!("{:.1}", d.cargo_mass).replace('.', ",")) } else { String::new() };
     if let Some(t) = c.g.layout(&format!("{}{mass}", d.cargo), &Font::new(th.font, 600, look.title), w, 1) {
         c.text(&t, x, top + look.title, th.fg);
     }

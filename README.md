@@ -3,7 +3,7 @@
 [![Build Cluster.dll](https://github.com/Niconoop/Cluster/actions/workflows/build.yml/badge.svg)](https://github.com/Niconoop/Cluster/actions/workflows/build.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-**Cluster** (von **Niconoop**) ist ein eigenständiges ETS2-/ATS-Plugin (`Cluster.dll`), das **ohne externe `.exe`-App** und **zu 100 % offline ohne Server-Verbindung** direkt im Spielprozess läuft.
+**Cluster** (von **Niconoop**) ist ein eigenständiges ETS2-/ATS-Plugin (`Cluster.dll`), das **ohne externe `.exe`-App** und **offline** direkt im Spielprozess läuft. Ins Internet geht nur die Suche nach Updates (beim Spielstart, unter „Info & Menü“ abschaltbar).
 
 ---
 

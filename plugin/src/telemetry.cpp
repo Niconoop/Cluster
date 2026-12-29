@@ -51,6 +51,10 @@ namespace cluster::telemetry
 		{
 			if (ctx) *static_cast<scs_s64_t*>(ctx) = v ? v->value_s64.value : 0;
 		}
+		SCSAPI_VOID cb_s32_to_s64(const scs_string_t, const scs_u32_t, const scs_value_t* const v, const scs_context_t ctx)
+		{
+			if (ctx) *static_cast<scs_s64_t*>(ctx) = v ? static_cast<scs_s64_t>(v->value_s32.value) : 0;
+		}
 		SCSAPI_VOID cb_float(const scs_string_t, const scs_u32_t, const scs_value_t* const v, const scs_context_t ctx)
 		{
 			if (ctx) *static_cast<scs_float_t*>(ctx) = v ? v->value_float.value : 0.0f;
@@ -310,10 +314,14 @@ namespace cluster::telemetry
 			std::vector<Reg> r = {
 				{ SCS_TELEMETRY_CHANNEL_game_time, SCS_U32_NIL, SCS_VALUE_TYPE_u32, &g_map->common_ui.time_abs },
 				{ SCS_TELEMETRY_CHANNEL_local_scale, SCS_U32_NIL, SCS_VALUE_TYPE_float, &g_map->common_f.scale },
-				{ SCS_TELEMETRY_CHANNEL_multiplayer_time_offset, SCS_U32_NIL, SCS_VALUE_TYPE_s64, &g_map->multiplayerTimeOffset },
 				{ SCS_TELEMETRY_CHANNEL_next_rest_stop, SCS_U32_NIL, SCS_VALUE_TYPE_s32, &g_map->common_i.restStop },
 			};
 			registerAll(reg, r, "common");
+			// Das Spiel liefert den Mehrspieler-Zeitversatz nur als s32 (als s64 lehnt es ab, res -5):
+			// in das 64-Bit-Feld der Map umschreiben
+			const auto res = reg(SCS_TELEMETRY_CHANNEL_multiplayer_time_offset, SCS_U32_NIL, SCS_VALUE_TYPE_s32,
+				SCS_TELEMETRY_CHANNEL_FLAG_no_value, cb_s32_to_s64, &g_map->multiplayerTimeOffset);
+			if (res != SCS_RESULT_ok) g_map->multiplayerTimeOffset = 0;
 		}
 
 		{

@@ -84,6 +84,7 @@
     <ClCompile Include="src\mod_mount.cpp" />
     <ClCompile Include="src\routedata.cpp" />
     <ClCompile Include="src\screen.cpp" />
+    <ClCompile Include="src\selfupdate.cpp" />
     <ClCompile Include="src\telemetry.cpp" />
     <ClCompile Include="src\telemetry_multiplexer.cpp" />
     <ClCompile Include="src\traffic.cpp" />

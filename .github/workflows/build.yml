@@ -52,7 +52,7 @@ jobs:
       - name: Build Cluster.dll (Release x64)
         run: msbuild plugin/Cluster.sln /p:Configuration=Release /p:Platform=x64 /m /v:minimal
 
-      - name: Verify PE imports, exports, and offline purity
+      - name: Verify PE imports and exports
         shell: pwsh
         run: |
           @'
@@ -105,7 +105,7 @@ jobs:
               exports.append(read_cstr(nrva))
 
           lower = [x.lower() for x in imports]
-          for bad in ["winmm.dll", "dinput.dll", "vcruntime140.dll", "msvcp140.dll", "ws2_32.dll", "winhttp.dll", "wininet.dll"]:
+          for bad in ["winmm.dll", "dinput.dll", "vcruntime140.dll", "msvcp140.dll", "ws2_32.dll", "wininet.dll"]:  # winhttp.dll: nur für die Update-Suche (selfupdate.cpp)
               assert bad not in lower, f"FORBIDDEN IMPORT: {bad}"
           assert "dinput8.dll" in lower, "Missing dinput8.dll"
           for req in ["scs_telemetry_init", "scs_telemetry_shutdown", "truckersmp_init", "truckersmp_shutdown", "cluster_plugin_version_tag"]:

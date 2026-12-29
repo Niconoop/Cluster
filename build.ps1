@@ -4,11 +4,16 @@
 #>
 param(
     [switch]$SkipTests,
-    [switch]$SkipCore
+    [switch]$SkipCore,
+    [switch]$KeepCache
 )
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
+
+# Der Updater ist bei allen Plugins gleich; hier liegt eine Kopie, damit das Repository für sich baut
+$shared = "$root\..\shared\plugin-update"
+if (Test-Path $shared) { Copy-Item "$shared\selfupdate.h", "$shared\selfupdate.cpp" "$root\plugin\src\" -Force }
 
 if (-not $SkipTests) {
     Write-Host "[1/4] Rust-Core Unit-Tests ausführen..." -ForegroundColor Cyan
@@ -45,3 +50,9 @@ Copy-Item $srcDll $dstDll -Force
 $hash = (Get-FileHash $dstDll -Algorithm SHA256).Hash
 $mb = [math]::Round((Get-Item $dstDll).Length / 1MB, 2)
 Write-Host "Fertig: $dstDll ($mb MB, SHA256=$hash)" -ForegroundColor Green
+
+# Build-Cache des Rust-Kerns wegräumen (sonst wächst core\target auf GB); -KeepCache behält ihn für -SkipCore
+if (-not $KeepCache) {
+    Remove-Item "$root\core\target" -Recurse -Force -ErrorAction SilentlyContinue
+    Write-Host "Build-Cache entfernt: $root\core\target" -ForegroundColor DarkGray
+}

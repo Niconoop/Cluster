@@ -14,6 +14,7 @@
 #include "telemetry_multiplexer.h"
 #include "traffic.h"
 #include "version.h"
+#include "selfupdate.h"
 
 #include <atomic>
 #include <cstring>
@@ -165,6 +166,7 @@ SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_in
 		vp->common.game_id ? vp->common.game_id : "unbekannt");
 	CL_LOG("==================================================");
 
+	selfupdate::begin([](const char* line) { CL_LOG("%s", line); });
 	cluster::multiplexer::init(params);
 
 	const std::string docsUtf8 = wideToUtf8(docsW);
@@ -268,6 +270,7 @@ SCSAPI_VOID scs_telemetry_shutdown()
 	cluster::routedata::shutdown();
 	cluster::telemetry::shutdown();
 	cluster::multiplexer::shutdown();
+	selfupdate::end();
 	CL_LOG("Cluster sauber beendet.");
 }
 

@@ -223,7 +223,7 @@ pub fn push_raw(
     let mut mass = r.f32(748) / 1000.0;
     if mass <= 0.0 {
         let unit_mass = r.f32(944) / 1000.0;
-        let unit_count = r.u32(92);
+        let unit_count = r.u32(96); // config_ui.unitCount (92 ist maxTrailerCount)
         if unit_mass > 0.0 && unit_count > 0 {
             mass = unit_mass * unit_count as f32;
         }

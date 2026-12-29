@@ -5,6 +5,7 @@
 #include "mod_mount.h"
 #include "telemetry.h"
 #include "version.h"
+#include "selfupdate.h"
 
 #include <windows.h>
 #include <imgui.h>
@@ -898,6 +899,20 @@ namespace cluster::menu
 			}
 			endCard();
 
+			if (beginCard("updates", "\xEE\xA2\x95", "Updates")) {
+				uint8_t on = selfupdate::enabled() ? 1 : 0;
+				if (toggleRow("Automatisch aktualisieren", "Sucht bei jedem Spielstart nach einer neuen Version, lädt sie im Hintergrund und tauscht sie beim Beenden des Spiels aus.", &on)) selfupdate::setEnabled(on != 0);
+				ImGui::PushFont(g_small);
+				ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
+				ImGui::TextWrapped("%s", selfupdate::text().c_str());
+				ImGui::PopStyleColor();
+				ImGui::PopFont();
+				ImGui::BeginDisabled(selfupdate::busy());
+				if (button("Jetzt suchen")) selfupdate::check();
+				ImGui::EndDisabled();
+			}
+			endCard();
+
 			if (beginCard("about_card", "\xEE\xA5\x86", "Über Cluster")) {
 				ImGui::PushFont(g_head);
 				ImGui::Text("Cluster v%s — von Niconoop", g_clusterVersion);
@@ -905,7 +920,7 @@ namespace cluster::menu
 				ImGui::PushFont(g_small);
 				ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
 				ImGui::TextWrapped("Eigenständiges Offline-Digital-Tacho-Plugin für Euro Truck Simulator 2 und American Truck Simulator "
-					"(GPL-3.0-or-later) — läuft komplett ohne externe .exe und ohne Server-Verbindung.");
+					"(GPL-3.0-or-later) — läuft komplett ohne externe .exe. Ins Internet geht nur die Suche nach Updates, sie lässt sich oben abschalten.");
 				ImGui::Dummy(ImVec2(0, px(4)));
 				ImGui::TextWrapped("Enthält Open-Source-Komponenten bzw. Portierungen aus WestPlay (GPLv3), truckermudgeon/maps (GPLv3), "
 					"ETS2LA, Dear ImGui (MIT), MinHook (BSD-2), SCS SDK (MIT) und TruckersMP GameClientSDK (MIT).");
